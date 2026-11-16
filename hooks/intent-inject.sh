@@ -3,7 +3,7 @@
 #
 # When a prompt is submitted in plan mode, prints the intent-lock method and the question rules so
 # Claude reads them before planning. The full text is sent once per session, and again on the first
-# plan-mode turn after a summary; other plan-mode turns get a one-paragraph reminder. Plain stdout
+# plan-mode turn after a summary; other plan-mode turns get nothing, as the method is already in context. Plain stdout
 # from this event is added to Claude's context.
 #
 # Fails open: if it cannot read its input or its files, the prompt goes through untouched and a
@@ -67,10 +67,7 @@ if [ "$full" = 0 ] && [ -n "$tp" ] && [ -f "$tp" ]; then
   fi
 fi
 
-if [ "$full" = 0 ]; then
-  printf '%s\n' "intent-lock is active; its method loaded earlier this session. Ask whatever would most change the build, keep the ledger, put the restatement inside the question box, then seal the plan with <!-- INTENT-LOCK:CONFIRMED --> and a WATCH or WALK line."
-  exit 0
-fi
+[ "$full" = 0 ] && exit 0
 
 [ -n "$sid" ] && [ -n "$tp" ] && [ -f "$tp" ] && wc -c < "$tp" 2>/dev/null | tr -d ' ' > "$STATE/sessions/$safe/at"
 printf '%s\n\n' "Plan mode: apply intent-lock before committing to a build direction. Do not plan on assumed intent."

@@ -55,18 +55,18 @@ run intent-inject.sh '{"session_id":"s1","permission_mode":"plan","prompt":"buil
 [ "${#OUT}" -lt 10000 ] && ok "the method fits the 10,000-character hook output cap (${#OUT})" || bad "the method fits the 10,000-character hook output cap" "${#OUT} characters"
 [[ $OUT != *"INTENT-INJECT"* ]] && ok "the marker lines themselves are not sent" || bad "the marker lines themselves are not sent" "$OUT"
 run intent-inject.sh '{"session_id":"s1","permission_mode":"plan","prompt":"more"}'
-[[ $OUT == *"loaded earlier this session"* && ${#OUT} -lt 500 ]] && ok "second prompt in the same session gets the short reminder" || bad "second prompt in the same session gets the short reminder" "$OUT"
+[ -z "$OUT" ] && ok "second prompt in the same session prints nothing" || bad "second prompt in the same session prints nothing" "$OUT"
 run intent-inject.sh '{"session_id":"s2","permission_mode":"plan","prompt":"other"}'
 [[ $OUT == *"## Six slots"* ]] && ok "a different session gets the full method again" || bad "a different session gets the full method again" "$OUT"
 # A summary takes the method away, so the first plan turn after one gets it again, and only that turn.
 TR="$T/s7.jsonl"; printf '{"type":"user"}\n' > "$TR"
 J='{"session_id":"s7","permission_mode":"plan","prompt":"x","transcript_path":"'"$TR"'"}'
 run intent-inject.sh "$J"; printf '{"type":"assistant"}\n' >> "$TR"; run intent-inject.sh "$J"
-[[ $OUT == *"loaded earlier this session"* ]] && ok "negative control: with no summary, a later turn gets the reminder" || bad "negative control: with no summary, a later turn gets the reminder" "$OUT"
+[ -z "$OUT" ] && ok "negative control: with no summary, a later turn prints nothing" || bad "negative control: with no summary, a later turn prints nothing" "$OUT"
 printf '{"type":"system","subtype":"compact_boundary"}\n' >> "$TR"; run intent-inject.sh "$J"
 [[ $OUT == *"## Six slots"* ]] && ok "the first plan turn after a summary gets the full method again" || bad "the first plan turn after a summary gets the full method again" "$OUT"
 run intent-inject.sh "$J"
-[[ $OUT == *"loaded earlier this session"* ]] && ok "the turn after that is back to the reminder" || bad "the turn after that is back to the reminder" "$OUT"
+[ -z "$OUT" ] && ok "the turn after that is silent again" || bad "the turn after that is silent again" "$OUT"
 fresh; mkdir -p "$T/emptykit"
 KITDIR="$T/emptykit" run intent-inject.sh '{"session_id":"s3","permission_mode":"plan","prompt":"x"}'
 [[ $OUT == *"NOT LOADED"* && $ERR == *"NOT LOADED"* ]] && ok "a missing skill is announced, never silent" || bad "a missing skill is announced, never silent" "$OUT / $ERR"
