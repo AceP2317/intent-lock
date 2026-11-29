@@ -106,7 +106,7 @@ if has CONFIRMED; then
 elif has WAIVED; then
   seal=waived
 else
-  deny "unsealed" "$name has no confirmed intent, so this plan may be built on assumed intent. Interrogate until the ledger is empty and the user confirms a restatement (put it inside the question box), then write WHO / WHAT / NOT / WHY / HOW / DONE as an '## Intent' section at the top of the plan file, sealed with the line <!-- INTENT-LOCK:CONFIRMED -->. To skip the gate for this one plan, the user can have you write <!-- INTENT-LOCK:WAIVED --> instead."
+  deny "unsealed" "$name has no confirmed intent, so this plan may be built on assumed intent. Interrogate until the ledger is empty and the user confirms a restatement (put it inside the question box), then write WHO / WHAT / NOT / WHY / HOW / DONE as an '## Intent' section at the top of the plan file, sealed with the line <!-- INTENT-LOCK:CONFIRMED -->. To skip the Intent section for this one plan, the user can have you write <!-- INTENT-LOCK:WAIVED --> instead; the watch-or-walk question still comes after it."
 fi
 
 how=''

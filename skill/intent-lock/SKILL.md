@@ -117,7 +117,8 @@ of the plan file covering the six slots and any accepted risks, then the line:
 
     <!-- INTENT-LOCK:CONFIRMED -->
 
-The user can skip the gate for one plan with `<!-- INTENT-LOCK:WAIVED -->` instead.
+The user can skip the Intent section for one plan with `<!-- INTENT-LOCK:WAIVED -->` instead. The last
+question below is still asked.
 
 Then ask one last question in the box: **"Will you watch this build, or walk away from it?"**
 Either answer opens a fresh auto-mode session on approval, in this session's folder, so the build does

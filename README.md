@@ -71,7 +71,8 @@ rules apply outside plan mode too.
 
 - `touch ~/.claude/.intent-off` turns off the method and the exit gate.
 - `touch ~/.claude/.question-off` turns off the question guard.
-- A single plan can skip the gate with `<!-- INTENT-LOCK:WAIVED -->` in place of the seal.
+- A single plan can skip the Intent section with `<!-- INTENT-LOCK:WAIVED -->` in place of the seal.
+  The watch-or-walk question still comes after it.
 - `INTENT_LOCK_WATCH_HERE=1` keeps a watched build in the planning window, as Claude Code normally
   does, in the permission mode you pick when you approve. A walk-away still opens a fresh session.
   Set it in the `env` block of `~/.claude/settings.json`, which Claude Code passes to its hooks:
