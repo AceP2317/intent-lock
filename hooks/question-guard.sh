@@ -66,7 +66,7 @@ viol=$(printf '%s\n' "$fields" | awk -F'\t' '
       hit = substr(s, RSTART, RLENGTH)
       at = RSTART + RLENGTH - 1
       sent = substr(low, 1, base + RSTART)
-      sub(/.*[.!?] /, "", sent)
+      sub(/.*[.!?][]"\047)]* /, "", sent)
       if (hit ~ /(^|[^a-z])from my/ || sent !~ /(^|[^a-z])(will|ll)[^a-z]/) return hit
       base += at - 1
       s = substr(s, at)
@@ -77,7 +77,7 @@ viol=$(printf '%s\n' "$fields" | awk -F'\t' '
       at = RSTART + RLENGTH - 1
       rest = substr(s, at)
       sent = substr(low, 1, base + RSTART)
-      sub(/.*[.!?] /, "", sent)
+      sub(/.*[.!?][]"\047)]* /, "", sent)
       if (rest !~ /^ (the|a|an|it|them|its|their|which|all|every|average|[0-9$])/ &&
           hit !~ /(option|options|choice|choices|question|questions|route|routes|one|two|three|four) above/ &&
           hit !~ /(^|[^a-z])(table|tables|grid|grids|panel|panels|comparison) above/ &&
@@ -109,7 +109,7 @@ viol=$(printf '%s\n' "$fields" | awk -F'\t' '
       if (ptr != "") flag(qi, "the " (kind == "Q" ? "question" : "option description") " points at reply text with \"" ptr "\" -- text written before a question box can be out of view behind it, so put what it points at inside the question itself; if it means another question or option in this box, name that one by its label")
     }
     if (kind == "D") {
-      t = text; ns = gsub(/[.!?]"? /, " ", t); if (text ~ /[.!?]"?$/) ns++
+      t = text; ns = gsub(/[.!?][]"\047)]* /, " ", t); if (text ~ /[.!?][]"\047)]*$/) ns++
       if (ns < 4) flag(qi, "an option description has " ns " sentence(s) -- give four: what this is, how it differs from the others, what you will see, and what you give up")
     }
   }') || { say "awk failed, so this question was NOT checked"; exit 0; }
