@@ -63,7 +63,7 @@ ask() {  # ask <label> <instruction>
   ( cd "$P/proj" && env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_PLUGIN_DIRS -u ANTHROPIC_API_KEY \
       -u INTENT_LOCK_WATCH_HERE -u INTENT_LOCK_GUIDE_MODEL \
       INTENT_LOCK_STATE="$STATE" TEMP="$TMPW" TMP="$TMPW" INTENT_LOCK_HANDOFF_NOWINDOW=1 INTENT_LOCK_HANDOFF_WAIT=1 \
-      claude -p "$2" --setting-sources project --permission-mode plan --output-format stream-json --verbose \
+      claude -p "$2" --setting-sources project --settings '{"crossSessionInbound":"refuse"}' --permission-mode plan --output-format stream-json --verbose \
       --mcp-config "$P/mcp.json" --strict-mcp-config --permission-prompt-tool mcp__host__approve \
       --max-turns 6 ) > "$P/$1.jsonl" 2>"$P/$1.err"
 }
