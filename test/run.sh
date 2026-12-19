@@ -208,7 +208,7 @@ PLATFORM=windows run plan-handoff.sh "$(approve)"
 armh; PLATFORM=windows run plan-handoff.sh "$(approve)"
 [[ $ERR == *"DRYRUN windows launcher"* && $ERR == *"claude --permission-mode auto 'Carry out the approved plan"* && $ERR == *"stop at each watch stop the plan names"* && $ERR != *"'/goal "* && $OUT == *"fresh watched auto-mode session"* ]] \
   && ok "an armed WATCH plan on Windows opens a watched session with no goal, and says which kind" || bad "an armed WATCH plan on Windows opens a watched session with no goal, and says which kind" "$OUT / $ERR"
-[[ $ERR == *"If this session has an advisor, consult it"* ]] && ok "the watched prompt tells the session when to consult a guide" || bad "the watched prompt tells the session when to consult a guide" "$ERR"
+[[ $ERR != *"advisor"* ]] && ok "the watched prompt names no advisor" || bad "the watched prompt names no advisor" "$ERR"
 armh; PLATFORM=unix run plan-handoff.sh "$(approve)"
 [[ $OUT == *"claude --permission-mode auto 'Carry out the approved plan"*"watch stop"* && $OUT != *"/goal Carry"* && $OUT == *"for a watched build"* ]] \
   && ok "an armed WATCH plan on Mac or Linux hands over the command with no goal, and says which kind" || bad "an armed WATCH plan on Mac or Linux hands over the command with no goal, and says which kind" "$OUT"
@@ -224,8 +224,7 @@ armh
 PLATFORM=windows run plan-handoff.sh "$(approve)"
 [[ $ERR == *"/goal Carry out the approved plan"* && $ERR == *'prints PASS for the ranking fixtures'* && $ERR == *"--permission-mode auto"* && $OUT == *"fresh walk-away auto-mode session"* ]] \
   && ok "armed on Windows: the launcher runs /goal built from the DONE slot in auto mode, and says which kind" || bad "armed on Windows: the launcher runs /goal built from the DONE slot in auto mode, and says which kind" "$OUT / $ERR"
-[[ $ERR == *"If this session has an advisor, consult it"*"Done when"* ]] && ok "the goal tells the session when to consult a guide, ahead of its DONE" || bad "the goal tells the session when to consult a guide, ahead of its DONE" "$ERR"
-[[ $ERR != *"--advisor"* && $ERR != *"LASTEXITCODE) {"* ]] && ok "control: with no guide setting, no --advisor and no error line" || bad "control: with no guide setting, no --advisor and no error line" "$ERR"
+[[ $ERR == *"and the scope. Done when"* && $ERR != *"advisor"* ]] && ok "the goal goes straight to its DONE and names no advisor" || bad "the goal goes straight to its DONE and names no advisor" "$ERR"
 [[ $ERR != *"NOT - no write-back"* ]] && ok "the goal stops at the end of the DONE slot" || bad "the goal stops at the end of the DONE slot" "$ERR"
 [ ! -f "$T/state/handoff/h1" ] && ok "the arm is consumed" || bad "the arm is consumed" "record still there"
 PLATFORM=windows run plan-handoff.sh "$(approve)"
@@ -245,19 +244,16 @@ armh
 PLATFORM=unix run plan-handoff.sh "$(approve_at "max'; rm -rf ~; '")"
 [[ $OUT == *"claude --permission-mode auto '/goal Carry out"* && $OUT != *"rm -rf"* ]] \
   && ok "a level the CLI does not take is dropped, never pasted into the command" || bad "a level the CLI does not take is dropped, never pasted into the command" "$OUT"
-# The guide. The made-up name carries brackets to prove they pass, quoted, on both platforms.
-armh; GUIDE='my-guide.2[x]' PLATFORM=windows run plan-handoff.sh "$(approve)"
-[[ $ERR == *"claude --permission-mode auto --advisor 'my-guide.2[x]' '/goal Carry out"* && $ERR == *"unset INTENT_LOCK_GUIDE_MODEL"* && $OUT == *"guide my-guide.2[x] passed"* ]] \
-  && ok "a guide setting on Windows starts the window with --advisor and an error line" || bad "a guide setting on Windows starts the window with --advisor and an error line" "$OUT / $ERR"
+# A guide setting left from an older kit reaches no command, and the handoff says it is no longer used.
+armh; GUIDE="my-guide.2[x]'; rm -rf ~; '" PLATFORM=windows run plan-handoff.sh "$(approve)"
+[[ $ERR != *"my-guide"* && $ERR != *"rm -rf"* && $ERR == *"claude --permission-mode auto '/goal Carry out"* && $OUT == *"INTENT_LOCK_GUIDE_MODEL is no longer used"* ]] \
+  && ok "a guide setting on Windows reaches no command, the window still opens, and one line says it is no longer used" || bad "a guide setting on Windows reaches no command, the window still opens, and one line says it is no longer used" "$OUT / $ERR"
 armh; GUIDE='my-guide.2[x]' PLATFORM=unix run plan-handoff.sh "$(approve)"
-[[ $OUT == *"claude --permission-mode auto --advisor 'my-guide.2[x]' '/goal Carry out"* ]] \
-  && ok "a guide setting on Mac or Linux puts --advisor in the command" || bad "a guide setting on Mac or Linux puts --advisor in the command" "$OUT"
-armh; GUIDE="x'; rm -rf ~; '" PLATFORM=windows run plan-handoff.sh "$(approve)"
-[[ $ERR != *"--advisor"* && $ERR != *"rm -rf"* && $ERR == *"DRYRUN windows launcher"* && $OUT == *"INTENT_LOCK_GUIDE_MODEL was dropped"* ]] \
-  && ok "a guide setting that is not a model name is dropped, the window still opens, and it says so" || bad "a guide setting that is not a model name is dropped, the window still opens, and it says so" "$OUT / $ERR"
+[[ $OUT == *"claude --permission-mode auto '/goal Carry out"* && $OUT == *"INTENT_LOCK_GUIDE_MODEL is no longer used"* ]] \
+  && ok "a guide setting on Mac or Linux reaches no command, and it is named" || bad "a guide setting on Mac or Linux reaches no command, and it is named" "$OUT"
 armh; GUIDE='' PLATFORM=windows run plan-handoff.sh "$(approve)"
-[[ $ERR != *"--advisor"* && $OUT != *"dropped"* && $ERR == *"DRYRUN windows launcher"* ]] \
-  && ok "control: a guide setting left empty passes no flag and is not reported" || bad "control: a guide setting left empty passes no flag and is not reported" "$OUT / $ERR"
+[[ $OUT != *"no longer used"* && $ERR == *"DRYRUN windows launcher"* ]] \
+  && ok "control: a guide setting left empty is not reported" || bad "control: a guide setting left empty is not reported" "$OUT / $ERR"
 printf '# Plan\n<!-- INTENT-LOCK:WAIVED -->\n<!-- INTENT-LOCK:WALK -->\n' > "$T/plan.md"; armh
 PLATFORM=windows run plan-handoff.sh "$(approve)"
 [[ $OUT == *"goal NOT set"* && $ERR != *"/goal Carry"* ]] && ok "a plan with no DONE slot opens without a goal, and says so" || bad "a plan with no DONE slot opens without a goal, and says so" "$OUT / $ERR"
@@ -348,12 +344,12 @@ fresh; { printf '%s\n\n' "${INTENT/- \*\*DONE\*\* -/- **DONE** - $long}"; printf
 run intent-guard.sh "$(exitp)"
 [[ $OUT == *"4,000"* && $OUT == *"Shorten the DONE slot"* ]] \
   && ok "a DONE refused for its length is told to shorten, not to relabel" || bad "a DONE refused for its length is told to shorten, not to relabel" "$OUT"
-# The guide sentence counts toward the 4,000: a DONE that fits only without it is refused, and the same
-# DONE 200 characters shorter is the control that passes.
+# The goal holds at most 4,000 characters: a DONE that makes it one longer is refused, and the same DONE
+# one character shorter is the control that fits.
 bare="Carry out the approved plan at /p.md; read it first, it is sealed, approved and the scope. Done when all of this is shown by output in this conversation: "
 edge() { printf '%s\n' "- DONE: $(printf "%$(( 4000 - ${#bare} - $1 ))s" '' | tr ' ' y)" | bash "$H/plan-handoff.sh" --check-done /p.md 2>&1; }
-said=$(edge 10); [[ $said == *"goal NOT set"*"4,000"* ]] && ok "a DONE that fits only without the guide sentence is refused" || bad "a DONE that fits only without the guide sentence is refused" "$said"
-said=$(edge 200); [[ $said == *"goal set from DONE"* ]] && ok "control: the same DONE 190 characters shorter fits" || bad "control: the same DONE 190 characters shorter fits" "$said"
+said=$(edge -1); [[ $said == *"goal NOT set"*"4001 characters"*"4,000"* ]] && ok "a goal one character past 4,000 is refused" || bad "a goal one character past 4,000 is refused" "$said"
+said=$(edge 0); [[ $said == *"goal set from DONE (4000 characters)"* ]] && ok "control: the same DONE one character shorter makes a goal of exactly 4,000, which fits" || bad "control: the same DONE one character shorter makes a goal of exactly 4,000, which fits" "$said"
 
 group "plan-handoff: the new window claims the launch, and a late one builds nothing"
 # The real Windows path with no window opened, in this test's own temp folder; a stand-in claude.
@@ -372,20 +368,18 @@ stand_in() { local body="${2:-'CLAUDE-RAN in ' + (Get-Location).Path + ' IDENTIT
   function claude { $body }
   . '$(cygpath -w "$T/tmp/intent-lock-handoff-$1.ps1")'" 2>&1 | tr -d '\r'; }
 if command -v pwsh.exe >/dev/null 2>&1; then
-  fresh; mkdir -p "$T/tmp" "$T/state/handoff" "$T/w1" "$T/w2" "$T/w3" "$T/w4" "$T/w5"
+  fresh; mkdir -p "$T/tmp" "$T/state/handoff" "$T/w1" "$T/w2" "$T/w3" "$T/w5"
   printf '%s\n' '## Intent' '' '- DONE: the stand-in reports.' '<!-- INTENT-LOCK:WALK -->' > "$T/plan.md"
-  for s in c1 c2 c3 c4 c5; do printf 'tu-%s %s\n' "$s" "$T/plan.md" > "$T/state/handoff/$s"; done
+  for s in c1 c2 c3 c5; do printf 'tu-%s %s\n' "$s" "$T/plan.md" > "$T/state/handoff/$s"; done
   claim_run c1 30 "$T/w1" & j1=$!
   claim_run c3 30 "$T/w3" & j3=$!
-  GUIDE='my-guide.2[x]' claim_run c4 30 "$T/w4" & j4=$!
-  GUIDE='my-guide.2[x]' claim_run c5 30 "$T/w5" & j5=$!
+  claim_run c5 30 "$T/w5" & j5=$!
   claim_run c2 2 "$T/w2"
   launcher_ready c1 && o1=$(stand_in c1) || o1="no launcher was written"
   launcher_ready c3 && { rm -rf "$T/w3"; o3=$(stand_in c3); } || o3="no launcher was written"
-  launcher_ready c4 && o4=$(stand_in c4 "\$global:LASTEXITCODE = 3; 'CLAUDE-FAILED ARGS=' + (\$args -join '|')") || o4="no launcher was written"
   launcher_ready c5 && o5=$(stand_in c5 "'CLAUDE-RAN ARGS=' + (\$args -join '|')") || o5="no launcher was written"
   o2=$(stand_in c2)
-  wait "$j1" "$j3" "$j4" "$j5"
+  wait "$j1" "$j3" "$j5"
   [[ $o1 == *"CLAUDE-RAN in $(cygpath -w "$T/w1")"* && $(cat "$T/c1.out") == *"HAS FIRED"* ]] \
     && ok "a window that claims the launch in time builds in the planning session's folder" || bad "a window that claims the launch in time builds in the planning session's folder" "$o1 / $(cat "$T/c1.out")"
   [[ $o1 == *"IDENTITY=[] PROBE=kept"* ]] \
@@ -395,12 +389,10 @@ if command -v pwsh.exe >/dev/null 2>&1; then
     && ok "a window that starts after the wait ran out builds nothing" || bad "a window that starts after the wait ran out builds nothing" "$o2 / $(cat "$T/c2.out")"
   [[ $o3 == *FOLDER-FAILED* && $o3 != *CLAUDE-RAN* && $(cat "$T/c3.out") == *"could not enter"* ]] \
     && ok "a window whose folder is gone stops instead of building elsewhere" || bad "a window whose folder is gone stops instead of building elsewhere" "$o3 / $(cat "$T/c3.out")"
-  [[ $o4 == *"CLAUDE-FAILED ARGS=--permission-mode|auto|--advisor|my-guide.2[x]|/goal "* && $o4 == *"intent-lock: claude ended with an error"*"unset INTENT_LOCK_GUIDE_MODEL"* ]] \
-    && ok "with a guide set, a claude that ends in an error leaves one line naming the setting to unset" || bad "with a guide set, a claude that ends in an error leaves one line naming the setting to unset" "$o4"
-  [[ $o5 == *"CLAUDE-RAN ARGS=--permission-mode|auto|--advisor|my-guide.2[x]|/goal "* && $o5 != *"ended with an error"* ]] \
-    && ok "control: with a guide set, a claude that ends cleanly leaves no such line" || bad "control: with a guide set, a claude that ends cleanly leaves no such line" "$o5"
+  [[ $o5 == *"CLAUDE-RAN ARGS=--permission-mode|auto|/goal Carry out the approved plan at "* ]] \
+    && ok "the launcher hands claude its arguments whole, the goal as one" || bad "the launcher hands claude its arguments whole, the goal as one" "$o5"
 else
-  skip "the six window-claim arms: no pwsh.exe here, so the claim cannot be run"
+  skip "the five window-claim arms: no pwsh.exe here, so the claim cannot be run"
 fi
 
 summary

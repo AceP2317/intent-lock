@@ -96,31 +96,21 @@ warning on your screen and in front of Claude, since a hook's stderr alone reach
 
 A plan is short, and every line of it steers the build, so it is worth the stronger model. A build is
 long, and most of its requests are routine. Because the kit builds in a session of its own, the two
-can run on different models:
+can run on different models. Start planning sessions on the stronger model, with
+`claude --model <name>`, and keep your everyday model saved as the default. The fresh build window
+starts on the saved default.
 
-1. Start planning sessions on the stronger model, with `claude --model <name>`, and keep your everyday
-   model saved as the default. The fresh build window starts on the saved default.
-2. Give the build a guide. Claude Code's [advisor](https://code.claude.com/docs/en/advisor) lets a
-   session consult a stronger model when it asks. Set one for every session with Claude Code's
-   `/advisor` command, which saves it to `advisorModel` in your user settings. Or set
-   `INTENT_LOCK_GUIDE_MODEL` to a model alias or id in the same `env` block as above: the kit then
-   passes it with `--advisor` to the build windows it opens, and to no other session. A value holding
-   anything but letters, digits, dots, dashes and square brackets is dropped, and the handoff says so.
-3. The build window's first prompt tells it when to consult a guide, if it has one: before leaving
-   the plan's path, when the same check fails twice, and before reporting the plan done.
-
-Claude Code's page sets the rules for a guide. It "must rank at or above your session's main model".
-With `--advisor`, Claude Code exits with an error at launch when the build model cannot take an
-advisor, or the guide named cannot act as one. On Windows the kit's launcher then prints one line
-naming `INTENT_LOCK_GUIDE_MODEL` as the setting to unset.
+Earlier versions of the kit could also give the build window a guide, through Claude Code's advisor
+tool. Claude Code 2.1.353 marks the advisor deprecated. Its own message says the advisor turns off on
+a set date, and that "Claude Code has been optimized to run without Advisor, so we recommend choosing
+a single strong model". So the kit no longer passes a guide to the build window or tells it to
+consult one. `INTENT_LOCK_GUIDE_MODEL` is no longer used either: a handoff that finds it set says so
+in one line, and you can remove it from your settings.
 
 ## Limits
 
 - Only Windows has been tested end to end. On a Mac or Linux computer either answer prints a command
   to run in a new terminal rather than opening a window.
-- The guide is Claude Code's advisor tool, which Anthropic's page calls experimental: it "requires
-  the Anthropic API or Claude Platform on AWS", and isn't available on Amazon Bedrock, Google Cloud's
-  Agent Platform or Microsoft Foundry.
 - The question guard counts sentences and matches words. It cannot tell whether an option actually
   teaches the choice; that half is the method's job, not the hook's.
 - A `/goal` keeps re-checking until its grader rules the condition met or impossible. If something

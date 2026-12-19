@@ -18,8 +18,8 @@
 # call. A run with nobody present (CLAUDE_CODE_ENTRYPOINT starting sdk, as in claude -p or the Agent
 # SDK) opens nothing, quietly, and logs that it did not. INTENT_LOCK_WATCH_HERE=1 keeps a watched
 # build in this window, including a WALK changed to WATCH in the approval dialog.
-# INTENT_LOCK_GUIDE_MODEL, a model alias or id, starts the new session with --advisor set to it; with
-# it unset no flag is passed and Claude Code's own guide setting applies.
+# INTENT_LOCK_GUIDE_MODEL is no longer used, since Claude Code 2.1.353 marks its advisor deprecated: a
+# handoff that finds it set says so in one line and passes it nowhere.
 # Fails open, loudly: any problem is printed for the user's screen and told to Claude, which says so
 # and carries on in this window.
 #
@@ -100,14 +100,11 @@ done_of() {
     }'
 }
 
-# Both opening prompts carry this, and a goal counts it toward its 4,000 characters.
-guide_ask="If this session has an advisor, consult it before leaving the plan's path, when the same check fails twice, and before reporting the plan done."
-
 # Sets cond and goal_note from the plan text and the path shown to the new session.
 goal_for() {
   local d; d=$(done_of "$1"); cond=''
   if [ -n "${d// /}" ]; then
-    cond="Carry out the approved plan at $2; read it first, it is sealed, approved and the scope. $guide_ask Done when all of this is shown by output in this conversation: $d"
+    cond="Carry out the approved plan at $2; read it first, it is sealed, approved and the scope. Done when all of this is shown by output in this conversation: $d"
     if [ "${#cond}" -le 4000 ]; then goal_note="goal set from DONE (${#cond} characters)"
     else goal_note="goal NOT set: the condition would be ${#cond} characters, past the 4,000 /goal accepts"; cond=''; fi
   else
@@ -179,10 +176,10 @@ prompt=''
 if [ "$kind" = walk-away ]; then
   goal_for "$plan" "$shown_path"
   [ -n "$cond" ] && prompt="/goal $cond"
-  [ -n "${prompt:-}" ] || prompt="Carry out the approved plan at $shown_path. Read it first; it is sealed, approved and the scope. $guide_ask No /goal was set, because ${goal_note#goal NOT set: }, so tell the user no separate grader is watching this build."
+  [ -n "${prompt:-}" ] || prompt="Carry out the approved plan at $shown_path. Read it first; it is sealed, approved and the scope. No /goal was set, because ${goal_note#goal NOT set: }, so tell the user no separate grader is watching this build."
 else
   goal_note="no /goal, because the user is watching"
-  prompt="Carry out the approved plan at $shown_path. Read it first; it is sealed, approved and the scope. The person who approved it is present and watching this build: stop at each watch stop the plan names, and before anything the plan does not cover, and ask them there. $guide_ask No /goal was set, because they chose to watch this build, so tell them no separate grader is watching it."
+  prompt="Carry out the approved plan at $shown_path. Read it first; it is sealed, approved and the scope. The person who approved it is present and watching this build: stop at each watch stop the plan names, and before anything the plan does not cover, and ask them there. No /goal was set, because they chose to watch this build, so tell them no separate grader is watching it."
 fi
 
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null | tr -d '\r'); [ -n "$cwd" ] || cwd="$PWD"
@@ -196,19 +193,9 @@ case "$effort" in
 esac
 sq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 psq() { printf "'%s'" "${1//\'/\'\'}"; }
-# The guide: only a model alias or id reaches the command line, and it is quoted even so, because a
-# bracketed id such as name[1m] is a pattern to an unquoted shell word.
-gm="${INTENT_LOCK_GUIDE_MODEL:-}"; guide_u=''; guide_w=''; guide_fail=''; model_re='^[][A-Za-z0-9.-]+$'
-if [ -n "$gm" ]; then
-  if [[ $gm =~ $model_re ]]; then
-    guide_u=" --advisor $(sq "$gm")"; guide_w=" --advisor $(psq "$gm")"; goal_note="$goal_note; guide $gm passed with --advisor"
-    guide_fail="
-if (\$LASTEXITCODE) { Write-Host $(psq "intent-lock: claude ended with an error. If it was about the guide model, unset INTENT_LOCK_GUIDE_MODEL, which passed --advisor $gm, and run claude here again with the plan's path.") }"
-  else
-    goal_note="$goal_note; INTENT_LOCK_GUIDE_MODEL was dropped, because it held more than letters, digits, dots, dashes and square brackets, so Claude Code's own guide setting applies"
-  fi
-fi
-unix_cmd="cd $(sq "$cwd") && claude --permission-mode auto$eff_flag$guide_u $(sq "$prompt")"
+[ -n "${INTENT_LOCK_GUIDE_MODEL:-}" ] \
+  && goal_note="$goal_note; INTENT_LOCK_GUIDE_MODEL is no longer used, since Claude Code 2.1.353 marks its advisor deprecated, so it can come out of your settings"
+unix_cmd="cd $(sq "$cwd") && claude --permission-mode auto$eff_flag $(sq "$prompt")"
 
 case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*) win=1 ;; *) win=0 ;; esac
 [ "${OS:-}" = "Windows_NT" ] && win=1
@@ -244,8 +231,7 @@ if (\$hand -ne 'STARTED') { Write-Host ('intent-lock: ' + \$hand); return }
 Remove-Item -LiteralPath $(psq "$launcher") -Force -ErrorAction SilentlyContinue
 \$keep = @(foreach (\$s in 'User', 'Machine') { [Environment]::GetEnvironmentVariables(\$s).Keys })
 Get-ChildItem Env: | Where-Object { (\$_.Name -match '^CLAUDE' -or \$_.Name -eq 'NO_COLOR') -and \$keep -notcontains \$_.Name } | Remove-Item
-\$global:LASTEXITCODE = 0
-claude --permission-mode auto$eff_flag$guide_w $(psq "$prompt")$guide_fail"
+claude --permission-mode auto$eff_flag $(psq "$prompt")"
 
 shell=pwsh.exe; command -v pwsh.exe >/dev/null 2>&1 || shell=powershell.exe
 # No -d for Windows Terminal: the launcher's first line moves into the folder itself, so the folder
