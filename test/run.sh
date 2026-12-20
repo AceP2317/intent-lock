@@ -272,6 +272,17 @@ armh
 TEMP="$T/te mp" PLATFORM=windows H="$T/old/hooks" run plan-handoff.sh "$(approve)"
 [[ $ERR == *"DRYRUN windows fallback:"*"te mp"* && $ERR != *"'-File','\""* ]] \
   && ok "control: with the quoting taken out, the same check sees the path go in bare" || bad "control: with the quoting taken out, the same check sees the path go in bare" "$ERR"
+# A curly apostrophe ends a PowerShell single-quoted string as a straight one does, so a DONE line holding
+# one must reach the launcher doubled. The control runs the same check with the curly doubling taken out.
+lone_curly() { local b=${ERR//’’/}; [[ $b == *’* ]]; }
+fresh; { printf '%s\n\n' "${INTENT/two sessions/two sessions’ work}"; printf '%s\n' '<!-- INTENT-LOCK:CONFIRMED -->' '<!-- INTENT-LOCK:WALK -->'; } > "$T/plan.md"
+armh; PLATFORM=windows run plan-handoff.sh "$(approve)"
+[[ $ERR == *"DRYRUN windows launcher"*"two sessions’’ work"* ]] && ! lone_curly \
+  && ok "a curly apostrophe in the plan reaches the launcher doubled" || bad "a curly apostrophe in the plan reaches the launcher doubled" "$ERR"
+mkdir -p "$T/old2/hooks"; sed 's/ s=\${s\/\/’\/’’};//' "$H/plan-handoff.sh" > "$T/old2/hooks/plan-handoff.sh"; cp -r "$H/lib" "$T/old2/hooks/"
+armh; PLATFORM=windows H="$T/old2/hooks" run plan-handoff.sh "$(approve)"
+[[ $ERR == *"DRYRUN windows launcher"*"two sessions’ work"* ]] && lone_curly \
+  && ok "control: with the curly doubling taken out, the same check sees a lone curly apostrophe" || bad "control: with the curly doubling taken out, the same check sees a lone curly apostrophe" "$ERR"
 # It fires for the exit that armed it alone, and only while the plan as approved says WALK, because the
 # approval dialog can edit the plan. Each drop reaches the screen and Claude; the control is every armed
 # run above, which fires.

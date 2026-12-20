@@ -192,7 +192,8 @@ case "$effort" in
   *) eff_flag=''; goal_note="$goal_note; effort not carried, so the saved default applies" ;;
 esac
 sq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
-psq() { printf "'%s'" "${1//\'/\'\'}"; }
+# PowerShell ends a single-quoted string at ' and at the four curly single quotes, so psq doubles all five.
+psq() { local s=${1//\'/\'\'}; s=${s//‘/‘‘}; s=${s//’/’’}; s=${s//‚/‚‚}; s=${s//‛/‛‛}; printf "'%s'" "$s"; }
 [ -n "${INTENT_LOCK_GUIDE_MODEL:-}" ] \
   && goal_note="$goal_note; INTENT_LOCK_GUIDE_MODEL is no longer used, since Claude Code 2.1.353 marks its advisor deprecated, so it can come out of your settings"
 unix_cmd="cd $(sq "$cwd") && claude --permission-mode auto$eff_flag $(sq "$prompt")"
