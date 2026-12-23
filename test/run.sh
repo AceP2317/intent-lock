@@ -28,9 +28,10 @@ summary() {
 
 OUT=''; ERR=''
 fresh() { rm -rf "$T/home" "$T/state"; mkdir -p "$T/home/.claude" "$T/state"; }
-# The three settings the hooks read from Claude Code's environment are removed unless an arm sets one
-# (WATCH_HERE, GUIDE, ENTRY), so a suite run from inside Claude Code tests them absent, not inherited.
-unset_kit_env() { KITENV=(env -u INTENT_LOCK_WATCH_HERE -u INTENT_LOCK_GUIDE_MODEL -u CLAUDE_CODE_ENTRYPOINT)
+# The settings the hooks read from Claude Code's environment are removed unless an arm sets one
+# (WATCH_HERE, GUIDE, ENTRY, START), so a suite run from inside Claude Code tests them absent, not inherited.
+unset_kit_env() { KITENV=(env -u INTENT_LOCK_WATCH_HERE -u INTENT_LOCK_GUIDE_MODEL -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_PROJECT_DIR)
+  [ -n "${START+x}" ] && KITENV+=(CLAUDE_PROJECT_DIR="$START")
   [ -n "${WATCH_HERE+x}" ] && KITENV+=(INTENT_LOCK_WATCH_HERE="$WATCH_HERE")
   [ -n "${GUIDE+x}" ] && KITENV+=(INTENT_LOCK_GUIDE_MODEL="$GUIDE")
   [ -n "${ENTRY+x}" ] && KITENV+=(CLAUDE_CODE_ENTRYPOINT="$ENTRY"); }
@@ -227,6 +228,10 @@ PLATFORM=windows run plan-handoff.sh "$(approve)"
 [[ $ERR == *"and the scope. Done when"* && $ERR != *"advisor"* ]] && ok "the goal goes straight to its DONE and names no advisor" || bad "the goal goes straight to its DONE and names no advisor" "$ERR"
 [[ $ERR != *"NOT - no write-back"* ]] && ok "the goal stops at the end of the DONE slot" || bad "the goal stops at the end of the DONE slot" "$ERR"
 [ ! -f "$T/state/handoff/h1" ] && ok "the arm is consumed" || bad "the arm is consumed" "record still there"
+armh; START=/started/here PLATFORM=unix run plan-handoff.sh "$(approve)"
+[[ $OUT == *"cd '/started/here' && claude"* ]] && ok "the build opens where the window started, not where its shell stands" || bad "the build opens where the window started, not where its shell stands" "$OUT"
+armh; PLATFORM=unix run plan-handoff.sh "$(approve)"
+[[ $OUT == *"cd '"*"$(basename "$T")' && claude"* ]] && ok "control: with no start folder given, the input's own folder is used" || bad "control: with no start folder given, the input's own folder is used" "$OUT"
 PLATFORM=windows run plan-handoff.sh "$(approve)"
 [ -z "$OUT$ERR" ] && ok "a consumed arm does not fire again" || bad "a consumed arm does not fire again" "$OUT / $ERR"
 armh

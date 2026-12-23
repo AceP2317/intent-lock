@@ -182,7 +182,9 @@ else
   prompt="Carry out the approved plan at $shown_path. Read it first; it is sealed, approved and the scope. The person who approved it is present and watching this build: stop at each watch stop the plan names, and before anything the plan does not cover, and ask them there. No /goal was set, because they chose to watch this build, so tell them no separate grader is watching it."
 fi
 
-cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null | tr -d '\r'); [ -n "$cwd" ] || cwd="$PWD"
+# The new window opens where this one started. The input's cwd follows the shell, so a plan approved while the
+# shell stood in another folder would open its build there.
+cwd="${CLAUDE_PROJECT_DIR:-}"; [ -n "$cwd" ] || cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null | tr -d '\r'); [ -n "$cwd" ] || cwd="$PWD"
 # The approving window's effort level, from this hook's own input. Without it the new session starts
 # at the saved default for its model, so a plan made at a raised level is built below it. --effort
 # sets that session alone. Only a level `claude --help` lists is passed; anything else is dropped.
